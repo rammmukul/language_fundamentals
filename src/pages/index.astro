@@ -3,14 +3,70 @@
 ---
 
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>Astro</title>
+    <script>
+      import { basicSetup } from "codemirror";
+      import { EditorState, Compartment } from "@codemirror/state";
+      import { EditorView, keymap } from "@codemirror/view";
+      import { defaultKeymap } from "@codemirror/commands";
+      import { python } from "@codemirror/lang-python";
+      import { linter } from "@codemirror/lint";
+      import { syntaxTree } from "@codemirror/language";
+      let language = new Compartment();
+      const regexpLinter = linter((view) => {
+        let diagnostics = [];
+        console.log(syntaxTree(view.state));
+        syntaxTree(view.state)
+          .cursor()
+          .iterate((node) => {
+            console.log(
+              JSON.stringify(
+                node,
+                ["type", "name", "props", "index", "from", "to", "mode"],
+                2
+              )
+            );
+            if (node.name == "RegExp")
+              diagnostics.push({
+                from: node.from,
+                to: node.to,
+                severity: "warning",
+                message: "Regular expressions are FORBIDDEN",
+                actions: [
+                  {
+                    name: "Remove",
+                    apply(view, from, to) {
+                      view.dispatch({ changes: { from, to } });
+                    },
+                  },
+                ],
+              });
+          });
+        return diagnostics;
+      });
+      let startState = EditorState.create({
+        doc: "Hello World",
+        extensions: [
+          keymap.of(defaultKeymap),
+          basicSetup,
+          language.of(python()),
+          regexpLinter,
+        ],
+      });
+      const view = new EditorView({
+        state: startState,
+        parent: document.querySelector("#editor"),
+      });
+
+      //   console.log({ view, startState, regexpLinter });
+    </script>
+  </head>
+  <body>
+    <div id="editor"></div>
+  </body>
 </html>

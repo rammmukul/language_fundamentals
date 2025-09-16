@@ -9,6 +9,8 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^5.13.7"
+    "@codemirror/lang-python": "^6.2.1",
+    "astro": "^5.13.7",
+    "codemirror": "^6.0.2"
   }
 }
